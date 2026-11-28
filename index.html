@@ -26,6 +26,24 @@
     font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     font-size: 14px;
   }
+  /* start page (no ?project= in the address): the list of projects, grouped by tool */
+  body.start #toolbar, body.start #hint, body.start #canvasWrap, body.start #inspector, body.start #exportBox { display: none !important; }
+  #startPage { display: none; max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+  body.start #startPage { display: block; }
+  #startPage h1 { font-size: 22px; margin: 0 0 4px; }
+  #startPage .sub { color: var(--dim); margin-bottom: 22px; }
+  #startPage h2 { font-size: 15px; margin: 22px 0 8px; color: var(--knob-border); }
+  #startPage .proj { display: inline-block; margin: 0 8px 8px 0; padding: 8px 12px; background: var(--panel-bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); text-decoration: none; }
+  #startPage .proj:hover { border-color: var(--box-border); }
+  #startPage .proj small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
+  #startPage .note { color: var(--dim); font-size: 12.5px; margin-top: 26px; line-height: 1.5; }
+  #startPage .newbox { margin-top: 26px; padding: 14px 16px; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 8px; }
+  #startPage .newbox label { display: inline-block; margin: 0 14px 8px 0; font-size: 13px; color: var(--dim); }
+  #startPage .newbox input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 5px 7px; margin-left: 6px; }
+  #startPage .newbox pre { background: var(--bg); border: 1px solid var(--border); padding: 10px; font-size: 12px; max-height: 220px; overflow: auto; }
+  #startPage .err { color: #f66; }
+  #layoutBar a { color: #7fd1ff; text-decoration: none; margin-right: 6px; }
   #layoutBar { flex: 0 0 100%; font-size: 14px; padding: 2px 0 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
   #layoutBar .muted { opacity: 0.6; }
   #layoutBar .layoutName { color: #7fd1ff; }
@@ -231,6 +249,28 @@
 </head>
 <body>
 
+<div id="startPage">
+  <h1>ReaLayout</h1>
+  <div class="sub">A drawing board for the windows of plugins and scripts (Lua, JSFX, C++ ...). Choose a project, or start a new one.</div>
+  <div id="projectList"></div>
+  <div class="newbox">
+    <b>New project</b> <span class="sub" style="margin:0 0 0 8px">a blank board for another tool</span><br><br>
+    <label>Tool (folder) <input id="npTool" value="" placeholder="e.g. MidiCloud"></label>
+    <label>Project name <input id="npName" value="" placeholder="e.g. MidiCloud main window"></label><br>
+    <label>Window width <input id="npW" type="number" value="900" style="width:80px"></label>
+    <label>Window height <input id="npH" type="number" value="600" style="width:80px"></label>
+    <button id="npMake">Make the project file</button>
+    <div id="npOut" style="display:none; margin-top:10px">
+      <div id="npHelp" class="sub"></div>
+      <pre id="npText"></pre>
+      <button id="npDownload">Download the file</button> <button id="npCopy" class="ghost">Copy to clipboard</button>
+    </div>
+  </div>
+  <div class="note">A project is one file (<code>projects/&lt;Tool&gt;/&lt;name&gt;.js</code>) that describes a window: its size, panels and elements. A web page cannot read the folders by itself, so
+  after adding or moving a project file run <code>python3 make_index.py</code> once: it rewrites <code>projects/index.js</code>, the list above. Layouts you save with
+  "Save to file" are separate .json files; load them with "Load from file" inside the project they belong to.</div>
+</div>
+
 <div id="toolbar">
   <div id="layoutBar"></div>
   <div class="grp" id="toolbarEdit">
@@ -292,21 +332,76 @@
 </div>
 
 <script>
-// Project picker: index.html?project=name loads projects/name.js (default
-// reasamp), then the editor. Script tags rather than fetch() so it also
-// works when opened straight from disk (file://).
+// Start page and project picker. index.html?project=<path> loads projects/<path>.js (a project in a folder: ?project=MidiCloud/midicloud_ks22),
+// then the editor. With no ?project= the start page lists the projects (projects/index.js, made by make_index.py). Script tags rather than
+// fetch() so it also works when opened straight from disk (file://).
 (function () {
-  const name = new URLSearchParams(location.search).get('project') || 'reasamp';
-  const load = (src, onload) => {
+  const name = new URLSearchParams(location.search).get('project');
+  const load = (src, onload, onerror) => {
     const s = document.createElement('script');
     s.src = src; s.onload = onload;
-    s.onerror = () => document.body.insertAdjacentHTML('afterbegin',
-      '<p style="color:#f66;padding:20px">Could not load ' + src + '</p>');
+    s.onerror = onerror || (() => document.body.insertAdjacentHTML('afterbegin',
+      '<p style="color:#f66;padding:20px">Could not load ' + src + '</p>'));
     document.body.appendChild(s);
   };
-  load('projects/' + name + '.js', () => {
-    document.title = 'ReaLayout — ' + window.REALAYOUT_PROJECT.name;
-    load('editor.js');
+  if (name) {
+    load('projects/' + name + '.js', () => {
+      document.title = 'ReaLayout \u2014 ' + window.REALAYOUT_PROJECT.name;
+      load('editor.js');
+    });
+    return;
+  }
+  // ---- start page ----
+  document.body.classList.add('start');
+  document.title = 'ReaLayout';
+  const list = document.getElementById('projectList');
+  load('projects/index.js', () => {
+    const index = window.REALAYOUT_INDEX || [];
+    if (!index.length) { list.innerHTML = '<p class="err">No projects found. Run <code>python3 make_index.py</code> in the ReaLayout folder.</p>'; return; }
+    for (const t of index) {
+      const h = document.createElement('h2'); h.textContent = t.tool; list.appendChild(h);
+      for (const p of t.projects) {
+        const a = document.createElement('a');
+        a.className = 'proj'; a.href = '?project=' + encodeURIComponent(p.path).replace(/%2F/g, '/');
+        a.textContent = p.name;
+        const sm = document.createElement('small');
+        sm.textContent = p.path + '.js' + (p.canvas ? '  \u00b7  ' + p.canvas.w + ' \u00d7 ' + p.canvas.h : '');
+        a.appendChild(sm); list.appendChild(a);
+      }
+    }
+  }, () => { list.innerHTML = '<p class="err">projects/index.js is missing. Run <code>python3 make_index.py</code> in the ReaLayout folder.</p>'; });
+
+  // ---- new project: makes the file text (a web page cannot write files itself) ----
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'project';
+  let made = { id: '', text: '' };
+  document.getElementById('npMake').addEventListener('click', () => {
+    const tool = document.getElementById('npTool').value.trim();
+    const pname = document.getElementById('npName').value.trim();
+    const w = Math.max(50, parseInt(document.getElementById('npW').value, 10) || 900);
+    const h = Math.max(50, parseInt(document.getElementById('npH').value, 10) || 600);
+    if (!tool || !pname) { alert('Fill in the tool and the project name first.'); return; }
+    const id = slug(pname);
+    const text = '// ' + pname + ' project for ReaLayout, started from the "New project" form on the start page.\n'
+      + '// Elements: panel = a panel id below; state = "*" (always visible) or one of that panel\'s state ids; shape = "box" | "knob" | "text".\n'
+      + 'window.REALAYOUT_PROJECT = ' + JSON.stringify({
+        name: pname, id: id, storageKey: id + '_layout_v1', viewStorageKey: id + '_layout_view_v1',
+        canvas: { w: w, h: h }, knob: { labelTopOffset: 0, labelBlockH: 20 },
+        panels: [{ id: 'main', label: 'MAIN', x: 0, y: 0, w: w, h: h }],
+        elements: [{ panel: 'main', state: '*', id: 'example_button', label: 'Example button', shape: 'box', x: 20, y: 20, w: 120, h: 28 }]
+      }, null, 1) + ';\n';
+    made = { id: id, text: text };
+    document.getElementById('npText').textContent = text;
+    document.getElementById('npHelp').innerHTML = 'Save this as <b>projects/' + tool + '/' + id + '.js</b> (make the folder if it is not there), '
+      + 'then run <code>python3 make_index.py</code> in the ReaLayout folder. The project then shows up above.';
+    document.getElementById('npOut').style.display = 'block';
+  });
+  document.getElementById('npDownload').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([made.text], { type: 'text/javascript' }));
+    a.download = made.id + '.js'; a.click();
+  });
+  document.getElementById('npCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(made.text); } catch (e) { alert('Clipboard blocked by the browser: select the text and copy it with Ctrl+C.'); }
   });
 })();
 </script>

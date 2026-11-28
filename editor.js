@@ -29,6 +29,7 @@ function updateLayoutBar() {
   if (bar) {
     bar.innerHTML = '';
     const mk = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; bar.appendChild(e); return e; };
+    const back = mk('a', '\u2190 all projects'); back.href = 'index.html';
     mk('b', PROJECT.name);
     mk('span', ' \u2014 project file ' + PROJECT_FILE + ' \u2014 layout file: ', 'muted');
     mk('b', label, 'layoutName');

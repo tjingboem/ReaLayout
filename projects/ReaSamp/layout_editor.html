@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ReaSamp Layout Editor</title>
+<style>
+  :root {
+    --bg: #1a1c20;
+    --panel-bg: #22252b;
+    --grid: #2a2e35;
+    --border: #3a3f48;
+    --text: #e8e8ea;
+    --dim: #8a8f99;
+    --knob: #c98a3f;
+    --knob-border: #ffb35c;
+    --box: #3a6ea5;
+    --box-border: #5c9fe0;
+    --selected: #4ade80;
+    --panel-outline: #555b66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+  }
+  #toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .grp {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 8px;
+    background: var(--bg);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .grp label.grptitle { color: var(--dim); font-size: 11px; margin-right: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  button {
+    background: var(--box);
+    color: white;
+    border: 1px solid var(--box-border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { filter: brightness(1.15); }
+  button:active { filter: brightness(0.9); }
+  button.active { background: var(--selected); border-color: var(--selected); color: #06210f; font-weight: 600; }
+  button.danger { background: #7a3030; border-color: #a04545; }
+  button.ghost { background: transparent; border-color: var(--border); color: var(--dim); }
+  button.ghost:hover { color: var(--text); border-color: var(--dim); }
+  #zoom { display: flex; align-items: center; gap: 4px; }
+  #zoomLabel { color: var(--dim); font-size: 12px; min-width: 40px; text-align: center; }
+  #canvasWrap {
+    overflow: auto;
+    padding: 30px;
+  }
+  #canvas {
+    position: relative;
+    background: var(--grid);
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 20px 20px, 20px 20px;
+    border: 1px solid var(--border);
+  }
+  .panelOutline {
+    position: absolute;
+    border: 1px dashed var(--panel-outline);
+    pointer-events: none;
+  }
+  .panelOutline .lbl {
+    position: absolute;
+    top: -18px;
+    left: 2px;
+    font-size: 11px;
+    color: var(--panel-outline);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .el {
+    position: absolute;
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.15;
+    padding: 2px;
+    user-select: none;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    /* overflow is on the text span below, not here -- clipping the whole
+       element also clips the resize handle, which sits deliberately just
+       outside the box on small elements it would otherwise dominate. */
+  }
+  .el > span {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .el.text > span {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .el.knob {
+    background: var(--knob);
+    border: 1.5px solid var(--knob-border);
+    border-radius: 50%;
+  }
+  .el.box {
+    background: var(--box);
+    border: 1.5px solid var(--box-border);
+    border-radius: 4px;
+  }
+  .el.text {
+    background: transparent;
+    border: 1px dashed rgba(255,255,255,0.18);
+    color: var(--text);
+    text-shadow: none;
+    font-weight: 600;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .labelGhost {
+    position: absolute;
+    pointer-events: none;
+    border: 1px dashed rgba(255,255,255,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    color: rgba(255,255,255,0.32);
+    letter-spacing: .02em;
+  }
+  .el.selected {
+    outline: 2px solid var(--selected);
+    outline-offset: 2px;
+    z-index: 50;
+  }
+  .handle {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 12px;
+    height: 12px;
+    background: var(--selected);
+    border: 1px solid #06210f;
+    border-radius: 3px;
+    cursor: nwse-resize;
+    z-index: 60;
+  }
+  #inspector {
+    position: fixed;
+    right: 16px;
+    top: 70px;
+    width: 220px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    color: var(--dim);
+    z-index: 90;
+  }
+  #inspector b { color: var(--text); display: block; margin-bottom: 6px; font-size: 13px; }
+  #inspector .row { display: flex; justify-content: space-between; padding: 2px 0; }
+  #exportBox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  #exportBox.show { display: flex; }
+  #exportPanel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    width: 640px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #exportText {
+    flex: 1;
+    min-height: 400px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    white-space: pre;
+    overflow: auto;
+  }
+  #hint {
+    color: var(--dim);
+    font-size: 12px;
+    padding: 0 14px 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="grp">
+    <label class="grptitle">SAMPLE</label>
+    <button data-sample="loop">Loop</button>
+    <button data-sample="reverse">Reverse</button>
+    <button data-sample="freeze">Freeze</button>
+    <button data-sample="pause">Pause</button>
+  </div>
+  <div class="grp">
+    <label class="grptitle">LOCAL MIDI</label>
+    <button data-midi="16">16 Samplers</button>
+    <button data-midi="mpe">MPE</button>
+  </div>
+  <div class="grp">
+    <button id="btnDuplicate" class="ghost">Duplicate</button>
+    <button id="btnDelete" class="danger ghost">Delete</button>
+    <button id="btnMatchKnobSize" class="ghost">Match knob sizes to selection</button>
+    <button id="btnAdd" class="ghost">+ Add box</button>
+    <button id="btnAddText" class="ghost">+ Add text</button>
+  </div>
+  <div class="grp">
+    <button id="btnUndo" class="ghost" title="Ctrl+Z">↶ Undo</button>
+    <button id="btnRedo" class="ghost" title="Ctrl+Shift+Z">↷ Redo</button>
+  </div>
+  <div class="grp" id="zoom">
+    <button id="zoomOut" class="ghost">−</button>
+    <span id="zoomLabel">150%</span>
+    <button id="zoomIn" class="ghost">+</button>
+  </div>
+  <div class="grp">
+    <label class="grptitle">Snap</label>
+    <button data-snap="0">Off</button>
+    <button data-snap="2">2px</button>
+    <button data-snap="5">5px</button>
+    <button data-snap="10">10px</button>
+  </div>
+  <div class="grp">
+    <button id="btnSave">💾 Save to file</button>
+    <button id="btnLoad" class="ghost">Load from file</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none">
+  </div>
+  <div class="grp">
+    <button id="btnExport">Export as text</button>
+    <button id="btnReset" class="ghost">Reset this view</button>
+  </div>
+</div>
+<div id="hint">Drag an element to move it (drag it into a neighbouring panel to move it there too — nothing reparents, it's all one shared space). Shift+click to add/remove elements from a multi-selection, then drag any of them to move the whole group together (resizing stays single-element only). Drag the small green handle to resize. Click to select, double-click the label to rename. Alt+click cycles down through anything stacked underneath if two elements overlap. Ctrl+click and hold shows a pink crosshair that follows the cursor with its x,y in plugin pixels; release to hide it. Root/Octave/Tune etc. marked "always visible" show up no matter which SAMPLE state you're viewing — move them once, they move everywhere.</div>
+
+<div id="canvasWrap">
+  <div id="canvas"></div>
+</div>
+
+<div id="inspector" style="display:none">
+  <b id="inspLabel"></b>
+  <div class="row"><span>panel</span><span id="inspPanel"></span></div>
+  <div class="row"><span>state</span><span id="inspState"></span></div>
+  <div class="row"><span>x, y</span><span id="inspXY"></span></div>
+  <div class="row"><span>w, h</span><span id="inspWH"></span></div>
+</div>
+
+<div id="exportBox">
+  <div id="exportPanel">
+    <b>Layout export</b>
+    <div id="exportText"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button id="copyExport">Copy to clipboard</button>
+      <button id="closeExport" class="ghost">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Real plugin-space geometry, extracted directly from ReaSampUI.cpp ──────
+// panel: 'filter' | 'out' | 'sample' | 'localmidi'
+// state: '*' (always visible for that panel) | a specific state name
+const DEFAULT_ELEMENTS = [
+  // ── Panel titles (real, separate text draws in the plugin — not part of
+  // the enable toggle except FILTER, whose "FILTER" IS the toggle's own
+  // label, already covered by flt_enable below) ────────────────────────────
+  {panel:'sample',    state:'*', id:'ttl_sample', label:'SAMPLE',     shape:'text', x:12,  y:350, w:70,  h:16},
+  {panel:'out',       state:'*', id:'ttl_out',    label:'OUT',        shape:'text', x:494, y:349, w:40,  h:16},
+  {panel:'localmidi', state:'*', id:'ttl_lmidi',  label:'LOCAL MIDI', shape:'text', x:800, y:349, w:110, h:16},
+
+  // ── FILTER (dcfX=226, single state) ──────────────────────────────────────
+  {panel:'filter', state:'*', id:'flt_enable',  label:'FILTER (on/off)', shape:'box',  x:228,y:348,w:52,h:16},
+  {panel:'filter', state:'*', id:'flt_cutoff',  label:'Cutoff',          shape:'knob', x:233,y:452,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_reso',    label:'Resonance',       shape:'knob', x:283,y:452,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_velcut',  label:'VelCut',          shape:'knob', x:333,y:452,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_env',     label:'Envelope',        shape:'knob', x:233,y:518,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_tension', label:'Tension',         shape:'knob', x:283,y:518,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_keytrack',label:'KeyTrack',        shape:'knob', x:333,y:518,w:32,h:32},
+  {panel:'filter', state:'*', id:'flt_cutviewer',label:'Cutoff viewer (freq response)', shape:'box', x:230,y:366,w:134,h:88},
+  {panel:'filter', state:'*', id:'flt_type',    label:'Type\n(LPF/BPF/HPF/BRF)',     shape:'box', x:382,y:374,w:90,h:74},
+  {panel:'filter', state:'*', id:'flt_slope',   label:'Slope\n(12/24/Biquad/Formant)', shape:'box', x:382,y:454,w:90,h:74},
+  {panel:'filter', state:'*', id:'flt_adsr',    label:'Filter ADSR graph', shape:'box', x:230,y:598,w:240,h:177},
+
+  // ── OUT (dcaX=490, single state) ─────────────────────────────────────────
+  {panel:'out', state:'*', id:'out_width',   label:'Width',   shape:'knob', x:494,y:518,w:36,h:36},
+  {panel:'out', state:'*', id:'out_pan',     label:'Pan',     shape:'knob', x:550,y:518,w:36,h:36},
+  {panel:'out', state:'*', id:'out_volume',  label:'Volume',  shape:'knob', x:606,y:518,w:36,h:36},
+  {panel:'out', state:'*', id:'out_tension', label:'Tension', shape:'knob', x:662,y:518,w:36,h:36},
+  {panel:'out', state:'*', id:'out_ms',      label:'MS',      shape:'box',  x:498,y:500,w:28,h:14},
+  {panel:'out', state:'*', id:'out_stereo',  label:'STEREO',  shape:'box',  x:546,y:500,w:44,h:14},
+  {panel:'out', state:'*', id:'out_panseed', label:'PanSeed', shape:'box',  x:658,y:496,w:44,h:18},
+  {panel:'out', state:'*', id:'out_adsr',    label:'Amp ADSR graph', shape:'box', x:494,y:598,w:240,h:177},
+
+  // Real current position (OUT panel rows 1-2) of the 7 controls slated to
+  // move to a future Settings page -- deliberately excluded from the OUT
+  // mockup itself until now, per tjingboem's own earlier call. Added here
+  // so they can be dragged into the Settings-page mockup being built in
+  // LOCAL MIDI's old MPE space, same "start from truth, then relocate"
+  // pattern every other element in this tool already follows.
+  {panel:'out', state:'*', id:'out_pitchbnd', label:'PitchBend', shape:'knob', x:494,y:366,w:36,h:36},
+  {panel:'out', state:'*', id:'out_modw',     label:'ModWheel',  shape:'knob', x:550,y:366,w:36,h:36},
+  {panel:'out', state:'*', id:'out_press2',   label:'Pressure',  shape:'knob', x:606,y:366,w:36,h:36},
+  {panel:'out', state:'*', id:'out_velocity', label:'Velocity',  shape:'knob', x:662,y:366,w:36,h:36},
+  {panel:'out', state:'*', id:'out_glide',    label:'Glide',     shape:'knob', x:494,y:430,w:36,h:36},
+  {panel:'out', state:'*', id:'out_time',     label:'Time',      shape:'knob', x:550,y:430,w:36,h:36},
+  {panel:'out', state:'*', id:'out_polymono', label:'Poly/Mono/Legato', shape:'box', x:602,y:436,w:90,h:60},
+
+  // ── SAMPLE, always visible regardless of state ───────────────────────────
+  {panel:'sample', state:'*', id:'smp_root',    label:'Root',    shape:'knob', x:26,y:374,w:36,h:36},
+  {panel:'sample', state:'*', id:'smp_octave',  label:'Octave',  shape:'knob', x:100,y:374,w:36,h:36},
+  {panel:'sample', state:'*', id:'smp_tune',    label:'Tune',    shape:'knob', x:168,y:374,w:36,h:36},
+  {panel:'sample', state:'*', id:'smp_loopbtn', label:'LOOP',    shape:'box', x:12,y:446,w:49,h:20},
+  {panel:'sample', state:'*', id:'smp_revbtn',  label:'REVERSE', shape:'box', x:63,y:446,w:49,h:20},
+  {panel:'sample', state:'*', id:'smp_frzbtn',  label:'FREEZE',  shape:'box', x:114,y:446,w:49,h:20},
+  {panel:'sample', state:'*', id:'smp_paubtn',  label:'PAUSE',   shape:'box', x:165,y:446,w:49,h:20},
+  {panel:'sample', state:'*', id:'smp_regnum',  label:'Region #',  shape:'text', x:12,y:474,w:40,h:14},
+  {panel:'sample', state:'*', id:'smp_prob',    label:'Probability slider', shape:'box', x:32,y:485,w:182,h:13},
+  {panel:'sample', state:'*', id:'smp_pct',     label:'%',         shape:'text', x:180,y:474,w:34,h:14},
+  {panel:'sample', state:'*', id:'smp_scatter', label:'Scatter', shape:'box', x:20,y:608,w:186,h:20},
+  {panel:'sample', state:'*', id:'smp_dice',    label:'Dice',    shape:'box', x:146,y:631,w:60,h:16},
+  {panel:'sample', state:'*', id:'smp_keyrange',label:'Key Range', shape:'box', x:20,y:659,w:186,h:25},
+  {panel:'sample', state:'*', id:'smp_cyclesel',label:'Cycle Selection', shape:'box', x:28,y:692,w:110,h:20},
+  {panel:'sample', state:'*', id:'smp_actseed', label:'Action Seed', shape:'box', x:168,y:692,w:44,h:20},
+  {panel:'sample', state:'*', id:'smp_fold_lbl',label:'Foldover:', shape:'text', x:28,y:730,w:60,h:14},
+  {panel:'sample', state:'*', id:'smp_foldover',label:'Foldover slider', shape:'box', x:28,y:746,w:170,h:14},
+  {panel:'sample', state:'*', id:'smp_fold_c',  label:'clean',    shape:'text', x:28,y:754,w:34,h:12},
+  {panel:'sample', state:'*', id:'smp_fold_f',  label:'foldover', shape:'text', x:170,y:754,w:54,h:12},
+
+  // ── SAMPLE — Loop only ────────────────────────────────────────────────────
+  {panel:'sample', state:'loop', id:'lp_zero',   label:'Zero',   shape:'box', x:12,y:501,w:202,h:18},
+  {panel:'sample', state:'loop', id:'lp_cycles', label:'Cycles', shape:'box', x:12,y:566,w:92,h:18},
+  {panel:'sample', state:'loop', id:'lp_tail',   label:'Tail (?)', shape:'box', x:106,y:537,w:78,h:20},
+  {panel:'sample', state:'loop', id:'lp_escape', label:'Escape', shape:'box', x:12,y:537,w:202,h:18},
+
+  // ── SAMPLE — Reverse only ─────────────────────────────────────────────────
+  {panel:'sample', state:'reverse', id:'rv_zero',   label:'Zero',   shape:'box', x:12,y:502,w:202,h:18},
+  {panel:'sample', state:'reverse', id:'rv_cycles', label:'Cycles', shape:'box', x:12,y:566,w:92,h:18},
+  {panel:'sample', state:'reverse', id:'rv_escape', label:'Escape', shape:'box', x:12,y:537,w:202,h:18},
+
+  // ── SAMPLE — Freeze only ──────────────────────────────────────────────────
+  {panel:'sample', state:'freeze', id:'fz_fft',    label:'FFT size',   shape:'knob', x:32,y:507,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_bins',   label:'Bins',       shape:'knob', x:99,y:507,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_vol',    label:'Volume',     shape:'knob', x:166,y:507,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_coher',  label:'Coherence',  shape:'knob', x:23,y:567,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_decorr', label:'Decorrel',   shape:'knob', x:74,y:567,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_drift',  label:'Drift',      shape:'knob', x:124,y:567,w:28,h:28},
+  {panel:'sample', state:'freeze', id:'fz_hold',   label:'Hold',       shape:'box',  x:70,y:649,w:44,h:18},
+  {panel:'sample', state:'freeze', id:'fz_escape', label:'Escape',     shape:'box',  x:12,y:624,w:202,h:18},
+
+  // ── SAMPLE — Pause only ───────────────────────────────────────────────────
+  {panel:'sample', state:'pause', id:'pa_zero',   label:'Zero',  shape:'box', x:12,y:502,w:202,h:18},
+  {panel:'sample', state:'pause', id:'pa_field',  label:'Pause', shape:'box', x:74,y:566,w:44,h:18},
+  {panel:'sample', state:'pause', id:'pa_escape', label:'Escape', shape:'box', x:12,y:537,w:202,h:18},
+
+  // ── LOCAL MIDI, always visible regardless of mode ────────────────────────
+  {panel:'localmidi', state:'*', id:'lm_sqdisp',  label:'Squine Shape', shape:'box',  x:760,y:380,w:60,h:40},
+  {panel:'localmidi', state:'*', id:'lm_clip',    label:'Clip',      shape:'knob', x:842,y:378,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_skew',    label:'Skew',      shape:'knob', x:902,y:378,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_rate',    label:'Rate',      shape:'knob', x:764,y:434,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_depth',   label:'Depth',     shape:'knob', x:820,y:434,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_phasedev',label:'PhaseDev',  shape:'knob', x:876,y:434,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_ratedev', label:'RateDev',   shape:'knob', x:932,y:434,w:32,h:32},
+  {panel:'localmidi', state:'*', id:'lm_seed',    label:'Seed',      shape:'box',  x:1000,y:444,w:44,h:20},
+  {panel:'localmidi', state:'*', id:'lm_scale_lbl',label:'Scale:',   shape:'text', x:758,y:500,w:36,h:14},
+  {panel:'localmidi', state:'*', id:'lm_scale',   label:'Scale name (click to load .scl)', shape:'box', x:796,y:496,w:160,h:20},
+  {panel:'localmidi', state:'*', id:'lm_base_lbl',label:'Base:',     shape:'text', x:966,y:500,w:32,h:14},
+  {panel:'localmidi', state:'*', id:'lm_base',    label:'Base note', shape:'box',  x:998,y:496,w:30,h:20},
+  {panel:'localmidi', state:'*', id:'lm_refhz',   label:'440.0 Hz (display only)', shape:'text', x:1036,y:500,w:60,h:14},
+  {panel:'localmidi', state:'*', id:'lm_grid_lbl',label:'Grid:',     shape:'text', x:758,y:526,w:30,h:14},
+  {panel:'localmidi', state:'*', id:'lm_grid',    label:'Grid on/off', shape:'box', x:790,y:522,w:36,h:20},
+  {panel:'localmidi', state:'*', id:'lm_bpm_lbl', label:'BPM:',      shape:'text', x:848,y:526,w:32,h:14},
+  {panel:'localmidi', state:'*', id:'lm_bpm',     label:'BPM value', shape:'box',  x:882,y:522,w:36,h:20},
+  {panel:'localmidi', state:'*', id:'lm_beats_lbl',label:'Beats:',   shape:'text', x:758,y:552,w:36,h:14},
+  {panel:'localmidi', state:'*', id:'lm_beats',   label:'Beats value', shape:'box', x:800,y:548,w:20,h:20},
+  {panel:'localmidi', state:'*', id:'lm_div_lbl', label:'Division:', shape:'text', x:874,y:552,w:54,h:14},
+  {panel:'localmidi', state:'*', id:'lm_div',     label:'Division value', shape:'box', x:932,y:548,w:30,h:20},
+  {panel:'localmidi', state:'*', id:'lm_mode16',  label:'16 samplers', shape:'box', x:758,y:752,w:96,h:20},
+  {panel:'localmidi', state:'*', id:'lm_modempe', label:'MPE',      shape:'box',  x:857,y:752,w:96,h:20},
+  {panel:'localmidi', state:'*', id:'lm_clone',   label:'Clone to 2-16', shape:'box', x:956,y:752,w:132,h:20},
+
+  // ── LOCAL MIDI — MPE mode only ────────────────────────────────────────────
+  {panel:'localmidi', state:'mpe', id:'mpe_divider',   label:'MPE (Tabs 2-16)', shape:'text', x:758,y:586,w:280,h:16},
+  {panel:'localmidi', state:'mpe', id:'mpe_pb_lbl',    label:'PitchBend:',  shape:'text', x:758,y:608,w:62,h:14},
+  {panel:'localmidi', state:'mpe', id:'mpe_pbvalue',   label:'PitchBend value', shape:'box',  x:822,y:604,w:26,h:18},
+  {panel:'localmidi', state:'mpe', id:'mpe_pbtoggle',  label:'PB On/Off',   shape:'box',  x:854,y:604,w:32,h:18},
+  {panel:'localmidi', state:'mpe', id:'mpe_press_lbl', label:'Pressure:',   shape:'text', x:758,y:636,w:56,h:14},
+  {panel:'localmidi', state:'mpe', id:'mpe_pressdepth',label:'Pressure Depth',  shape:'knob', x:832,y:634,w:32,h:32},
+  {panel:'localmidi', state:'mpe', id:'mpe_pressoff',  label:'Pressure Offset', shape:'knob', x:892,y:634,w:32,h:32},
+  {panel:'localmidi', state:'mpe', id:'mpe_bright_lbl',label:'Brightness:', shape:'text', x:758,y:694,w:68,h:14},
+  {panel:'localmidi', state:'mpe', id:'mpe_brightdepth',label:'Brightness Depth', shape:'knob', x:832,y:692,w:32,h:32},
+  {panel:'localmidi', state:'mpe', id:'mpe_brightoff', label:'Brightness Offset', shape:'knob', x:892,y:692,w:32,h:32},
+];
+
+const PANEL_OUTLINES = [
+  {label:'SAMPLE',      x:8,   y:346, w:210, h:434},
+  {label:'FILTER',      x:226, y:346, w:260, h:434},
+  {label:'OUT',         x:490, y:346, w:260, h:434},
+  {label:'LOCAL MIDI',  x:754, y:346, w:338, h:434},
+];
+
+// From the real Knob::draw() (ReaSampUI.cpp): label text at y+r+3 (11pt),
+// numeric value readout right under it at y+r+14 (10pt). Shared by render()
+// and the drag/resize live-tracking code so they can never drift apart.
+const KNOB_LABEL_TOP_OFFSET = 3, KNOB_LABEL_BLOCK_H = 23;
+
+const STORAGE_KEY = 'reasamp_layout_v1';
+
+// A saved layout always takes priority over DEFAULT_ELEMENTS -- but that
+// would silently hide any element added to DEFAULT_ELEMENTS *after* you'd
+// already saved a layout (like these title/label text elements). Fold in
+// anything missing by id, without touching what you've already moved.
+//
+// Also re-sync shape/panel/state for elements you already have: those are
+// pure classification data I control from the source extraction, never
+// editable in this tool's UI, so a saved copy can never legitimately
+// disagree with the current default on them -- only ever be stale (e.g.
+// something I later re-classified from a plain box into a proper text
+// label). Position/size/label are the real edits and are never touched here.
+function mergeWithDefaults(loaded) {
+  if (!loaded) return DEFAULT_ELEMENTS.map(e => ({...e}));
+  const defaultsById = new Map(DEFAULT_ELEMENTS.map(e => [e.id, e]));
+  const synced = loaded.map(e => {
+    const def = defaultsById.get(e.id);
+    if (!def) return e; // a "+ Add"-created element with no matching default -- leave as-is
+    return {...e, shape: def.shape, panel: def.panel, state: def.state};
+  });
+  const existingIds = new Set(loaded.map(e => e.id));
+  const missing = DEFAULT_ELEMENTS.filter(e => !existingIds.has(e.id)).map(e => ({...e}));
+  return synced.concat(missing);
+}
+
+// `nextNewId` (below) was never persisted, so it restarted at 1 on every
+// page load -- if you'd already created elements in an earlier session
+// (getting ids like "new_1"), reloading and creating more could mint that
+// exact id again, giving two different array entries the same id. Every
+// id-based lookup (resize/render/select) then only ever finds the FIRST
+// match, so you could resize one element's data correctly while watching a
+// completely different, same-id element visually update instead. Repair
+// any such collision on load by giving every duplicate after the first a
+// fresh, guaranteed-unique id -- nothing about position/label/shape changes.
+function dedupeIds(list) {
+  const seen = new Set();
+  let n = 1;
+  for (const el of list) {
+    if (!seen.has(el.id)) { seen.add(el.id); continue; }
+    let fresh;
+    do { fresh = 'dedup_' + (n++); } while (seen.has(fresh));
+    el.id = fresh;
+    seen.add(fresh);
+  }
+  return list;
+}
+
+let elements = dedupeIds(mergeWithDefaults(loadFromStorage()));
+
+// ── Undo/redo ────────────────────────────────────────────────────────────
+// One snapshot of the full elements array per logical action (a whole drag
+// or resize gesture counts as one step, not one per mousemove frame -- call
+// pushUndo() once at the START of a mutation, before it happens).
+let undoStack = [];
+let redoStack = [];
+const UNDO_LIMIT = 60;
+
+function pushUndo() {
+  undoStack.push(JSON.stringify(elements));
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack = []; // a new action invalidates any redo history
+}
+function doUndo() {
+  if (undoStack.length === 0) return;
+  redoStack.push(JSON.stringify(elements));
+  elements = JSON.parse(undoStack.pop());
+  selectedIds = new Set();
+  saveToStorage();
+  render();
+}
+function doRedo() {
+  if (redoStack.length === 0) return;
+  undoStack.push(JSON.stringify(elements));
+  elements = JSON.parse(redoStack.pop());
+  selectedIds = new Set();
+  saveToStorage();
+  render();
+}
+document.addEventListener('keydown', (ev) => {
+  if (!ev.ctrlKey && !ev.metaKey) return;
+  if (ev.key === 'z' && !ev.shiftKey) { ev.preventDefault(); doUndo(); }
+  else if ((ev.key === 'z' && ev.shiftKey) || ev.key === 'y') { ev.preventDefault(); doRedo(); }
+});
+// View settings (zoom/snap/which panel-state you're looking at) used to
+// live in plain variables with no persistence at all -- reloading the page
+// silently reset zoom back to 150% and the panel view back to Loop/16
+// Samplers, with nothing on screen explaining why something you'd zoomed
+// out to see, or a state you'd switched to, was suddenly "gone" again.
+const VIEW_STORAGE_KEY = 'reasamp_layout_view_v1';
+function loadViewSettings() {
+  try {
+    const raw = localStorage.getItem(VIEW_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+function saveViewSettings() {
+  try {
+    localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ sampleState, midiMode, scale, snapGrid }));
+  } catch (e) {}
+}
+const savedView = loadViewSettings();
+let sampleState = savedView.sampleState || 'loop';
+let midiMode = savedView.midiMode || '16';
+let scale = savedView.scale || 1.5;
+let snapGrid = savedView.snapGrid !== undefined ? savedView.snapGrid : 5;
+let selectedIds = new Set();
+// Start above the highest "new_N" id already in use, so a freshly created
+// element can never collide with one from an earlier session again.
+let nextNewId = 1 + elements.reduce((max, e) => {
+  const m = /^new_(\d+)$/.exec(e.id);
+  return m ? Math.max(max, parseInt(m[1], 10)) : max;
+}, 0);
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+function saveToStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(elements)); } catch (e) {}
+}
+
+function isVisible(el) {
+  if (el.panel === 'sample') return el.state === '*' || el.state === sampleState;
+  if (el.panel === 'localmidi') return el.state === '*' || el.state === midiMode;
+  return true; // filter / out — always visible, single state
+}
+
+const canvas = document.getElementById('canvas');
+
+// Overlapping elements are expected while building a layout (a newly added
+// or duplicated element renders on top of whatever it lands on, since later
+// = higher in the DOM = wins a plain click). Alt+click cycles down through
+// everything stacked at that point instead of always landing on the top one.
+function screenToReal(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
+}
+function elementsAtPoint(rx, ry) {
+  // Bottom-to-top order (matches `elements` array order, which is also DOM/
+  // stacking order -- later entries render on top).
+  return elements.filter(el => isVisible(el) && rx >= el.x && rx <= el.x + el.w && ry >= el.y && ry <= el.y + el.h);
+}
+
+function render() {
+  canvas.innerHTML = '';
+  canvas.style.width = (1100 * scale) + 'px';
+  canvas.style.height = (800 * scale) + 'px';
+
+  // panel boundary backdrops
+  for (const p of PANEL_OUTLINES) {
+    const d = document.createElement('div');
+    d.className = 'panelOutline';
+    d.style.left = (p.x * scale) + 'px';
+    d.style.top = (p.y * scale) + 'px';
+    d.style.width = (p.w * scale) + 'px';
+    d.style.height = (p.h * scale) + 'px';
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = p.label;
+    d.appendChild(lbl);
+    canvas.appendChild(d);
+  }
+
+  for (const el of elements) {
+    if (!isVisible(el)) continue;
+    const d = document.createElement('div');
+    d.className = 'el ' + el.shape + (selectedIds.has(el.id) ? ' selected' : '');
+    d.style.left = (el.x * scale) + 'px';
+    d.style.top = (el.y * scale) + 'px';
+    d.style.width = (el.w * scale) + 'px';
+    d.style.height = (el.h * scale) + 'px';
+    d.dataset.id = el.id;
+    const txt = document.createElement('span');
+    txt.textContent = el.label;
+    txt.style.whiteSpace = 'pre-line';
+    txt.style.pointerEvents = 'none';
+    d.appendChild(txt);
+
+    d.addEventListener('mousedown', (ev) => {
+      if (ev.altKey) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const pt = screenToReal(ev.clientX, ev.clientY);
+        const hits = elementsAtPoint(pt.x, pt.y); // bottom-to-top order
+        if (hits.length <= 1) { selectEl(el); return; }
+        const curId = selectedIds.size === 1 ? [...selectedIds][0] : null;
+        const curIdx = hits.findIndex(h => h.id === curId);
+        const startIdx = curIdx === -1 ? hits.length - 1 : curIdx;
+        const nextIdx = (startIdx - 1 + hits.length) % hits.length; // one level down, wrap to top
+        selectEl(hits[nextIdx]);
+        return;
+      }
+      startDrag(ev, el);
+    });
+    d.addEventListener('dblclick', (ev) => {
+      ev.stopPropagation();
+      const name = prompt('Rename element:', el.label);
+      if (name !== null && name.trim() !== '') { pushUndo(); el.label = name.trim(); saveToStorage(); render(); }
+    });
+
+    // Resize handle only when exactly this one thing is selected -- resizing
+    // several differently-sized elements as a group has no single sensible
+    // meaning, so multi-selection intentionally supports move only.
+    if (selectedIds.has(el.id) && selectedIds.size === 1) {
+      d.appendChild(createHandleFor(el));
+    }
+    canvas.appendChild(d);
+
+    // Real Knob::draw() (ReaSampUI.cpp) puts the label text at y+r+3 (11pt)
+    // and a numeric value readout right under it at y+r+14 (10pt) -- both
+    // centered on the knob's own x. That's real claimed screen space a knob
+    // takes up beyond its circle; show it as a non-interactive ghost box
+    // that tracks the knob live, rather than 35+ separate static elements
+    // that would drift out of sync the moment a knob gets moved or resized.
+    if (el.shape === 'knob') {
+      const g = document.createElement('div');
+      g.className = 'labelGhost';
+      g.dataset.forId = el.id;
+      g.style.left = (el.x * scale) + 'px';
+      g.style.top = ((el.y + el.h + KNOB_LABEL_TOP_OFFSET) * scale) + 'px';
+      g.style.width = (el.w * scale) + 'px';
+      g.style.height = (KNOB_LABEL_BLOCK_H * scale) + 'px';
+      g.textContent = 'label + value';
+      canvas.appendChild(g);
+    }
+  }
+  drawCrosshair();
+  updateInspector();
+}
+
+// Ctrl+click and HOLD on the canvas (also on top of an element): two pink
+// dashed guide lines plus an x,y readout in real plugin pixels follow the
+// cursor for as long as the button is held. Releasing the button (or Ctrl)
+// removes it. Visual guide only; never saved, never touches the layout data.
+let crosshair = null; // {x, y} in real plugin pixels, or null
+let crosshairEls = null;
+function placeCrosshair() {
+  if (!crosshair || !crosshairEls) return;
+  const px = crosshair.x * scale, py = crosshair.y * scale;
+  crosshairEls.v.style.left = px + 'px';
+  crosshairEls.h.style.top = py + 'px';
+  crosshairEls.t.style.left = (px + 8) + 'px';
+  crosshairEls.t.style.top = (py + 8) + 'px';
+  crosshairEls.t.textContent = crosshair.x + ', ' + crosshair.y;
+}
+function drawCrosshair() {
+  crosshairEls = null;
+  if (!crosshair) return;
+  const mk = (css) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;pointer-events:none;z-index:9999;' + css;
+    canvas.appendChild(d);
+    return d;
+  };
+  crosshairEls = {
+    v: mk('top:0;width:0;height:100%;border-left:1px dashed #ff4fa3;'),
+    h: mk('left:0;height:0;width:100%;border-top:1px dashed #ff4fa3;'),
+    t: mk('background:#ff4fa3;color:#000;font:11px monospace;padding:1px 4px;' +
+          'border-radius:2px;white-space:nowrap;')
+  };
+  placeCrosshair();
+}
+function endCrosshair() {
+  if (!crosshair) return;
+  crosshair = null;
+  render();
+}
+// Capture phase, so it wins over an element's own mousedown (which would
+// start a drag or change the selection).
+canvas.addEventListener('mousedown', (ev) => {
+  if (!ev.ctrlKey) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  const pt = screenToReal(ev.clientX, ev.clientY);
+  crosshair = { x: Math.round(pt.x), y: Math.round(pt.y) };
+  render();
+}, true);
+document.addEventListener('mousemove', (ev) => {
+  if (!crosshair) return;
+  const pt = screenToReal(ev.clientX, ev.clientY);
+  crosshair.x = Math.round(pt.x);
+  crosshair.y = Math.round(pt.y);
+  placeCrosshair(); // move the existing guide elements; no full re-render
+});
+document.addEventListener('mouseup', endCrosshair);
+document.addEventListener('keyup', (ev) => { if (ev.key === 'Control') endCrosshair(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') endCrosshair(); });
+
+// selectEl/startDrag/startResize deliberately never call the full render()
+// mid-gesture -- rebuilding canvas.innerHTML destroys and recreates every
+// element node, and if that happens to the node that just received
+// mousedown, browsers won't fire click/dblclick on it at all (a well-known
+// quirk: removing the mousedown target before mouseup silently kills the
+// click sequence). So these three only ever touch the DOM directly
+// (classList/style on the one node involved), never tear the canvas down.
+
+// Shared by render() and selectEl() so the two can never drift apart again
+// (selectEl's own handle used to skip the knob circle-edge positioning that
+// render() had, so a handle could appear in the wrong spot immediately
+// after a plain click, only correcting itself on the next full render).
+function createHandleFor(el) {
+  const h = document.createElement('div');
+  h.className = 'handle';
+  if (el.shape === 'knob') {
+    const rPx = (el.w * scale) / 2;
+    const pt = rPx + rPx * 0.7071 - 6;
+    h.style.right = 'auto';
+    h.style.bottom = 'auto';
+    h.style.left = pt + 'px';
+    h.style.top = pt + 'px';
+  }
+  h.addEventListener('mousedown', (ev) => startResize(ev, el));
+  return h;
+}
+
+function clearSelectionVisuals() {
+  canvas.querySelectorAll('.el.selected').forEach(n => {
+    n.classList.remove('selected');
+    const h = n.querySelector('.handle');
+    if (h) h.remove();
+  });
+}
+
+function applySelectionVisuals() {
+  // Resize handle only when exactly one element is selected -- see the
+  // matching comment in render() for why group-resize isn't supported.
+  const showHandle = selectedIds.size === 1;
+  for (const id of selectedIds) {
+    const node = canvas.querySelector(`.el[data-id="${id}"]`);
+    if (!node) continue;
+    node.classList.add('selected');
+    if (showHandle) {
+      const el = elements.find(e => e.id === id);
+      if (el) node.appendChild(createHandleFor(el));
+    }
+  }
+}
+
+// additive=true (Shift held): toggle el in/out of the current selection,
+// leaving everything else untouched. additive=false/omitted: plain click,
+// replaces the whole selection with just el (or clears it if el is null).
+function selectEl(el, additive) {
+  if (additive && el) {
+    if (selectedIds.has(el.id)) selectedIds.delete(el.id);
+    else selectedIds.add(el.id);
+  } else if (!additive) {
+    selectedIds = new Set(el ? [el.id] : []);
+  }
+  clearSelectionVisuals();
+  applySelectionVisuals();
+  updateInspector();
+}
+
+canvas.addEventListener('mousedown', (ev) => {
+  // Shift+click on empty canvas is a no-op, not a clear -- Shift always
+  // means "adjust the set," never "start over," even here.
+  if (ev.target === canvas && !ev.shiftKey) selectEl(null);
+});
+
+function startDrag(ev, el) {
+  ev.preventDefault();
+  ev.stopPropagation();
+
+  if (ev.shiftKey) {
+    // Shift toggles membership only -- it never starts a drag, so building
+    // up a selection doesn't risk accidentally nudging something.
+    selectEl(el, true);
+    return;
+  }
+
+  // Dragging an element that's already part of a multi-selection moves the
+  // whole group together; dragging anything else (or a single selection)
+  // replaces the selection with just that one element, as before.
+  const groupMove = selectedIds.size > 1 && selectedIds.has(el.id);
+  if (!groupMove) selectEl(el, false);
+
+  const targetEls = groupMove
+    ? [...selectedIds].map(id => elements.find(e => e.id === id)).filter(Boolean)
+    : [el];
+  const targets = targetEls.map(t => ({
+    el: t,
+    node: canvas.querySelector(`.el[data-id="${t.id}"]`),
+    ghost: t.shape === 'knob' ? canvas.querySelector(`.labelGhost[data-for-id="${t.id}"]`) : null,
+    origX: t.x, origY: t.y,
+  }));
+
+  const startX = ev.clientX, startY = ev.clientY;
+  let pushedUndo = false;
+  function onMove(e) {
+    if (!pushedUndo) { pushUndo(); pushedUndo = true; } // lazy: a plain click with no movement shouldn't create an undo step
+    const dx = (e.clientX - startX) / scale;
+    const dy = (e.clientY - startY) / scale;
+    for (const t of targets) {
+      t.el.x = snap(t.origX + dx);
+      t.el.y = snap(t.origY + dy);
+      if (t.node) {
+        t.node.style.left = (t.el.x * scale) + 'px';
+        t.node.style.top = (t.el.y * scale) + 'px';
+      }
+      if (t.ghost) {
+        t.ghost.style.left = (t.el.x * scale) + 'px';
+        t.ghost.style.top = ((t.el.y + t.el.h + KNOB_LABEL_TOP_OFFSET) * scale) + 'px';
+      }
+    }
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    saveToStorage();
+    // NOT render() here -- rebuilding the DOM on mouseup destroys the node
+    // that's mid-click, which silently kills the browser's click/dblclick
+    // synthesis for it (the exact bug fixed earlier for selectEl). The
+    // ghost box already tracks live during onMove above, so nothing here
+    // actually needs a full rebuild -- just refresh the read-only inspector text.
+    updateInspector();
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function startResize(ev, el) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  const node = canvas.querySelector(`[data-id="${el.id}"]`);
+  const ghost = el.shape === 'knob' ? canvas.querySelector(`.labelGhost[data-for-id="${el.id}"]`) : null;
+  const handle = node ? node.querySelector('.handle') : null;
+  const startX = ev.clientX, startY = ev.clientY;
+  const origW = el.w, origH = el.h;
+  const isKnob = el.shape === 'knob';
+  let pushedUndo = false;
+  function onMove(e) {
+    if (!pushedUndo) { pushUndo(); pushedUndo = true; }
+    const dx = (e.clientX - startX) / scale;
+    const dy = (e.clientY - startY) / scale;
+    if (isKnob) {
+      const d = Math.max(dx, dy);
+      el.w = snap(Math.max(10, origW + d));
+      el.h = el.w;
+    } else {
+      el.w = snap(Math.max(10, origW + dx));
+      el.h = snap(Math.max(10, origH + dy));
+    }
+    if (node) {
+      node.style.width = (el.w * scale) + 'px';
+      node.style.height = (el.h * scale) + 'px';
+    }
+    if (ghost) {
+      ghost.style.width = (el.w * scale) + 'px';
+      ghost.style.top = ((el.y + el.h + KNOB_LABEL_TOP_OFFSET) * scale) + 'px';
+    }
+    if (handle && isKnob) {
+      const rPx = (el.w * scale) / 2;
+      const pt = rPx + rPx * 0.7071 - 6;
+      handle.style.left = pt + 'px';
+      handle.style.top = pt + 'px';
+    }
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    saveToStorage();
+    // See startDrag's onUp for why this is deliberately NOT render().
+    updateInspector();
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function updateInspector() {
+  const insp = document.getElementById('inspector');
+  if (selectedIds.size === 0) { insp.style.display = 'none'; return; }
+  insp.style.display = 'block';
+  if (selectedIds.size > 1) {
+    document.getElementById('inspLabel').textContent = selectedIds.size + ' elements selected';
+    document.getElementById('inspPanel').textContent = '';
+    document.getElementById('inspState').textContent = '';
+    document.getElementById('inspXY').textContent = '(drag to move together)';
+    document.getElementById('inspWH').textContent = '';
+    return;
+  }
+  const el = elements.find(e => e.id === [...selectedIds][0]);
+  if (!el) { insp.style.display = 'none'; return; }
+  document.getElementById('inspLabel').textContent = el.label;
+  document.getElementById('inspPanel').textContent = el.panel;
+  document.getElementById('inspState').textContent = el.state;
+  document.getElementById('inspXY').textContent = `${Math.round(el.x)}, ${Math.round(el.y)}`;
+  document.getElementById('inspWH').textContent = `${Math.round(el.w)}, ${Math.round(el.h)}`;
+}
+
+// ── toolbar wiring ──────────────────────────────────────────────────────────
+document.querySelectorAll('[data-sample]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    sampleState = btn.dataset.sample;
+    document.querySelectorAll('[data-sample]').forEach(b => b.classList.toggle('active', b === btn));
+    saveViewSettings();
+    render();
+  });
+});
+document.querySelectorAll('[data-midi]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    midiMode = btn.dataset.midi;
+    document.querySelectorAll('[data-midi]').forEach(b => b.classList.toggle('active', b === btn));
+    saveViewSettings();
+    render();
+  });
+});
+// Reflect whatever was actually restored (or the default, on a first visit)
+// -- not always Loop/16 Samplers regardless of what you last had open.
+document.querySelector(`[data-sample="${sampleState}"]`)?.classList.add('active');
+document.querySelector(`[data-midi="${midiMode}"]`)?.classList.add('active');
+
+document.querySelectorAll('[data-snap]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    snapGrid = parseInt(btn.dataset.snap, 10);
+    document.querySelectorAll('[data-snap]').forEach(b => b.classList.toggle('active', b === btn));
+    saveViewSettings();
+  });
+});
+document.querySelector(`[data-snap="${snapGrid}"]`)?.classList.add('active');
+
+function snap(v) {
+  return snapGrid > 0 ? Math.round(v / snapGrid) * snapGrid : v;
+}
+
+document.getElementById('btnDuplicate').addEventListener('click', () => {
+  if (selectedIds.size === 0) return;
+  pushUndo();
+  const newIds = [];
+  for (const id of selectedIds) {
+    const el = elements.find(e => e.id === id);
+    if (!el) continue;
+    const copy = {...el, id: 'new_' + (nextNewId++), label: el.label + ' copy', x: el.x + 16, y: el.y + 16};
+    elements.push(copy);
+    newIds.push(copy.id);
+  }
+  selectedIds = new Set(newIds); // select the new copies, ready to drag into place
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnDelete').addEventListener('click', () => {
+  if (selectedIds.size === 0) return;
+  pushUndo();
+  elements = elements.filter(e => !selectedIds.has(e.id));
+  selectedIds = new Set();
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnMatchKnobSize').addEventListener('click', () => {
+  if (selectedIds.size !== 1) { alert('Select exactly one knob first (e.g. Width) to use as the reference size.'); return; }
+  const ref = elements.find(e => e.id === [...selectedIds][0]);
+  if (!ref || ref.shape !== 'knob') { alert('Select a knob first (e.g. Width), then click this to make every knob that size.'); return; }
+  pushUndo();
+  const w = ref.w, h = ref.h;
+  for (const el of elements) {
+    if (el.shape !== 'knob') continue;
+    // Keep each knob's own center fixed -- only its diameter changes, so it
+    // doesn't visually jump position just because it changed size.
+    const cx = el.x + el.w/2, cy = el.y + el.h/2;
+    el.w = w; el.h = h;
+    el.x = snap(cx - w/2); el.y = snap(cy - h/2);
+  }
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnAdd').addEventListener('click', () => {
+  // New elements always start in SAMPLE at whichever state is currently
+  // shown -- there's no click position to infer intent from, so this is
+  // just a starting point; drag it wherever it actually belongs.
+  pushUndo();
+  const newEl = {
+    panel: 'sample', state: sampleState, id: 'new_' + (nextNewId++),
+    label: 'New', shape: 'box', x: 20, y: 460, w: 60, h: 24
+  };
+  elements.push(newEl);
+  selectedIds = new Set([newEl.id]);
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnAddText').addEventListener('click', () => {
+  pushUndo();
+  const newEl = {
+    panel: 'sample', state: sampleState, id: 'new_' + (nextNewId++),
+    label: '=====AM=====', shape: 'text', x: 20, y: 460, w: 100, h: 16
+  };
+  elements.push(newEl);
+  selectedIds = new Set([newEl.id]);
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnUndo').addEventListener('click', doUndo);
+document.getElementById('btnRedo').addEventListener('click', doRedo);
+
+document.getElementById('zoomIn').addEventListener('click', () => { scale = Math.min(3, scale + 0.1); updateZoomLabel(); saveViewSettings(); render(); });
+document.getElementById('zoomOut').addEventListener('click', () => { scale = Math.max(0.3, scale - 0.1); updateZoomLabel(); saveViewSettings(); render(); });
+function updateZoomLabel() { document.getElementById('zoomLabel').textContent = Math.round(scale*100) + '%'; }
+updateZoomLabel();
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('Reset ALL panels back to the original layout? This discards everything you\'ve moved. (Ctrl+Z will still undo this if you change your mind.)')) return;
+  pushUndo();
+  elements = DEFAULT_ELEMENTS.map(e => ({...e}));
+  selectedIds = new Set();
+  saveToStorage();
+  render();
+});
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(elements, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'reasamp_layout.json';
+  a.click();
+});
+
+document.getElementById('btnLoad').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!Array.isArray(data)) throw new Error('not an array');
+      pushUndo();
+      elements = dedupeIds(data); // guard against a file saved before the id-collision fix
+      selectedIds = new Set();
+      saveToStorage();
+      render();
+    } catch (e) { alert('Could not read that file: ' + e.message); }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+});
+
+function buildExportText() {
+  const byPanel = {};
+  for (const el of elements) {
+    const key = el.panel + (el.state === '*' ? '' : ' — ' + el.state);
+    (byPanel[key] = byPanel[key] || []).push(el);
+  }
+  let out = '';
+  for (const key of Object.keys(byPanel)) {
+    out += '## ' + key.toUpperCase() + '\n';
+    for (const el of byPanel[key]) {
+      if (el.shape === 'knob') {
+        const cx = Math.round(el.x + el.w/2), cy = Math.round(el.y + el.h/2), r = Math.round(el.w/2);
+        out += `  ${el.label.replace(/\n/g,' ')}: knob cx=${cx} cy=${cy} r=${r}\n`;
+      } else if (el.shape === 'text') {
+        out += `  ${el.label.replace(/\n/g,' ')}: text x=${Math.round(el.x)} y=${Math.round(el.y)}\n`;
+      } else {
+        out += `  ${el.label.replace(/\n/g,' ')}: box x=${Math.round(el.x)} y=${Math.round(el.y)} w=${Math.round(el.w)} h=${Math.round(el.h)}\n`;
+      }
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  document.getElementById('exportText').textContent = buildExportText();
+  document.getElementById('exportBox').classList.add('show');
+});
+document.getElementById('closeExport').addEventListener('click', () => {
+  document.getElementById('exportBox').classList.remove('show');
+});
+document.getElementById('copyExport').addEventListener('click', async () => {
+  const txt = document.getElementById('exportText').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    const btn = document.getElementById('copyExport');
+    const old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = old, 1200);
+  } catch (e) {
+    alert('Clipboard access blocked by the browser — select the text manually and copy it (Ctrl+C).');
+  }
+});
+
+render();
+</script>
+</body>
+</html>

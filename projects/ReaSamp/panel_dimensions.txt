@@ -1,0 +1,25 @@
+ReaSamp — panel dimensions
+Source: src/ReaSampUI.cpp layout constants (kGenX, kDcfX, kDcaX, kDefX, kCtrlY, kCtrlH)
+Coordinates are pixels, origin (0,0) at the top-left of the whole plugin window.
+
+Whole plugin window:            1100 x 800
+
+Panel        X      Y      W      H
+SAMPLE         8    346    210    434
+FILTER       226    346    260    434
+OUT          490    346    260    434
+LOCAL MIDI   754    346    338    434
+
+All four panels share the same top Y (346) and the same height (434) —
+they sit in one row, directly under the waveform/file-bar area.
+
+Gaps between panels (left edge of the next panel minus right edge of the
+previous one):
+  SAMPLE -> FILTER:       8 px
+  FILTER -> OUT:          4 px
+  OUT -> LOCAL MIDI:      4 px
+
+If you build the 4 panels as separate canvases/frames in GIMP at their
+real widths (210 / 260 / 260 / 338) and heights (434 each), and place
+them with those gaps between, the result lines up exactly with where
+they sit in the real plugin window today.

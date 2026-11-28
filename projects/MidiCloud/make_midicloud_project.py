@@ -10,7 +10,7 @@ window (as ReaATS has). This script repeats those computations for the DEFAULT w
   Row 3  Cloud, Pattern Shaper (two ADSR curves + ON/OFF) ... "ROW 3"
 Text widths are ESTIMATED (Liberation Sans, the same metrics as Arial, at 0.88 x the JSFX font size: calibrated on the AT WILL button of
 the manual's screenshot), so buttons whose width depends on their text are right to within a few pixels. Positions that follow the
-window width (the note view, the Pattern Shaper panel) are drawn for 900 px.  Run:  python3 make_midicloud_project.py
+window width (the note view, the Pattern Shaper panel) are drawn for 900 px.  Run:  python3 make_midicloud_project.py   (the files are in projects/MidiCloud/; open index.html?project=MidiCloud/midicloud_ks22)
 """
 import json, os, sys
 from PIL import ImageFont
@@ -19,6 +19,7 @@ BLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 def tw(text, size, bold=False):
     return round(ImageFont.truetype(BLD if bold else REG, size * 0.88).getlength(text))
 
+os.chdir(os.path.dirname(os.path.abspath(__file__)))   # works from any folder: reads and writes next to this script
 W, H = 900, 600
 # Knob size (radius, MidiCloud's knobSize, 25 in the code). With a number as argument, e.g. `python3 make_midicloud_project.py 22`, a VARIANT is made
 # (midicloud_ks22.js / .json): the knobs have that radius, the panels, rows and the Pattern Shaper follow (they are computed from knobSize in the

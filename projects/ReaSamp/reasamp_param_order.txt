@@ -1,0 +1,201 @@
+# ReaSamp: the host parameter order, PROPOSAL of 10 Oct 2026 for tjingboem to correct.
+#
+# Nothing reads this file yet. When you are happy with it, a script will generate the tables from it
+# (the new-to-old local maps, the counts, the names) and the ids will be renumbered once.
+#
+# How to read it:
+#   "## Name"        starts a section. Each section is one folder in REAPER ("Tab N/Name").
+#   one line         one parameter, written as its display name. {N} is the Tab (1 to 16).
+#   "x8"             a block marked "x8" is repeated for Action 1 to 8, {R} is the Action number.
+#   "[x8]"           the same for a single line: repeat it for R = 1 to 8. It is a mark, never part of the name.
+#   "# was NNN"      the id this parameter has now in Tab 1 (information only, ignore it when editing).
+#   "# NEW" / "# DROPPED"  explained where they occur.
+#
+# To change the order: move lines, move whole sections, rename a section. To add a parameter: add a line.
+# "/MPE" in a name means: in MPE mode Tab 1 drives all Tabs (the value fans out). The Action values fan out too, through
+# the template, but are not tagged.
+# Every Tab gets the same block. Every Tab block is contiguous, so Tab 14 always starts at the same id.
+# Probability is a NEW parameter per single Action (0 to 100%), read at the note-on roll; the word "Actions" in its
+# name ties it to the Seed of its group, which is one per Action group per Tab.
+# All amplitude lanes (the six per Action) now sit inside their own Action, after its Cycles.
+
+## Sample
+Sample ({N}) Root                       # was 0
+Sample ({N}) Octave                     # was 1
+Sample ({N}) Tuning                     # was 2
+Sample ({N}) Key Low                    # was 3
+Sample ({N}) Key High                   # was 4
+Sample ({N}) Scatter                    # was 5
+Sample ({N}) ScatterDice                # was 6
+Sample ({N}) Cycle Selection            # was 7
+Sample ({N}/MPE) Selector Start             # was 188
+Sample ({N}/MPE) Selector End               # was 189
+Sample ({N}/MPE) Reverse                    # was 187
+
+## Filter
+Filter ({N}/MPE) Enable                 # was 8
+Filter ({N}) Cutoff                     # was 9
+Filter ({N}) Resonance                  # was 10
+Filter ({N}) Type                       # was 11
+Filter ({N}) Slope                      # was 12
+Filter ({N}) Envelope                   # was 13
+Filter ({N}) Attack                     # was 14
+Filter ({N}) Decay                      # was 15
+Filter ({N}) Sustain                    # was 16
+Filter ({N}) S Total Time               # was 17
+Filter ({N}) S1 Level                   # was 18
+Filter ({N}) S1 TimeFrac                # was 19
+Filter ({N}) S2 Level                   # was 20
+Filter ({N}) S2 TimeFrac                # was 21
+Filter ({N}) S3 Level                   # was 22
+Filter ({N}) S3 TimeFrac                # was 23
+Filter ({N}) S4 Level                   # was 24
+Filter ({N}) S4 TimeFrac                # was 25
+Filter ({N}) Release                    # was 26
+Filter ({N}) Tension                    # was 27
+Filter ({N}/MPE) VelCut                 # was 28
+Filter ({N}) KeyTrack                   # was 29
+
+## Output
+Output ({N}) Volume                     # was 30
+Output ({N}) Attack                     # was 31
+Output ({N}) Decay                      # was 32
+Output ({N}) Sustain                    # was 33
+Output ({N}) S Total Time               # was 34
+Output ({N}) S1 Level                   # was 35
+Output ({N}) S1 TimeFrac                # was 36
+Output ({N}) S2 Level                   # was 37
+Output ({N}) S2 TimeFrac                # was 38
+Output ({N}) S3 Level                   # was 39
+Output ({N}) S3 TimeFrac                # was 40
+Output ({N}) S4 Level                   # was 41
+Output ({N}) S4 TimeFrac                # was 42
+Output ({N}) Release                    # was 43
+Output ({N}) Tension                    # was 44
+Output ({N}) Width                      # was 45
+Output ({N}) Pan                        # was 46
+Output ({N}/MPE) Foldover               # was 47
+Output ({N}) Stereoize                  # was 48
+Output ({N}) Spread                     # was 49
+Output ({N}) Pan Seed                   # was 50
+
+## AM
+AM ({N}/MPE) Depth                      # was 58
+AM ({N}/MPE) Rate                       # was 59
+AM ({N}) Clip                           # was 60
+AM ({N}) Skew                           # was 61
+AM ({N}) PhaseDev                       # was 62
+AM ({N}) RateDev                        # was 63
+AM ({N}) AM Seed                        # was 64
+
+## MPE
+MPE ({N}) PitchBend Enable              # was 65
+MPE ({N}) Pressure Volume Depth         # was 66
+MPE ({N}) Pressure Volume Offset        # was 67
+MPE ({N}) Brightness Depth              # was 68
+MPE ({N}) Brightness Offset             # was 69
+
+## Settings
+# Everything that is a setting of the Tab, not a sound. Glide, EnvTime and Mono come from Output,
+# Tilt from the end of the list, Local Actions from the hidden leftovers. Every name here starts with
+# "Settings", the word on the window's SETTINGS button (the window has no LOCAL MIDI panel).
+Settings ({N}) PitchBend              # was 54
+Settings ({N}) ModWheel               # was 55
+Settings ({N}) Pressure               # was 56
+Settings ({N}/MPE) Velocity               # was 57
+Settings ({N}) Glide                      # was 51
+Settings ({N}) EnvTime                    # was 52
+Settings ({N}) Mono                       # was 53
+Settings ({N}) Tilt Release                      # was 195
+Settings ({N}) Tilt Release Depth                # was 196
+Settings ({N}) Local Actions               # was 191, not automatable (a flag, kept for the state and the UI)
+
+## Loops
+Loop ({N}/{R}) Actions Probability   [x8]   # NEW parameter (0 to 100%), per Action; was only in the region string
+Loop (Tab{N}) Actions LOOPS Seed             # was 70
+Loop (Tab{N}) Eject                     # was 103
+## Loop {R}   x8
+Loop ({N}/{R}) Start                    # was 71 + 4*(R-1)
+Loop ({N}/{R}) End
+Loop ({N}/{R}) Tail
+Loop ({N}/{R}) Cycles
+Loop ({N}/{R}) Amp Seed levels          # was Amp Seed A; the level walk, read at note-on
+Loop ({N}/{R}) Amp Seed steps           # NEW (was Seed B, stepped or fluid marks), read at note-on
+Loop ({N}/{R}) Amp Speed                # NEW (the Speed dial, cells per cycle), read at note-on
+Loop ({N}/{R}) Amp Depth
+Loop ({N}/{R}) Amp Offset
+Loop ({N}/{R}) Amp Smooth
+Loop ({N}/{R}) Amp Step Intensity
+Loop ({N}/{R}) Amp VelAmp
+## Loops end
+
+## Reverses
+Reverse ({N}/{R}) Actions Probability   [x8]   # NEW parameter (0 to 100%), per Action; was only in the region string
+Reverse (Tab{N}) Actions REVERSES Seed          # was 193
+Reverse (Tab{N}) Eject                     # was 136
+## Reverse {R}   x8
+Reverse ({N}/{R}) Marker                # was 104 + 4*(R-1)
+Reverse ({N}/{R}) Anchor
+Reverse ({N}/{R}) Tail
+Reverse ({N}/{R}) Cycles
+Reverse ({N}/{R}) Amp Seed levels          # was Amp Seed A; the level walk, read at note-on
+Reverse ({N}/{R}) Amp Seed steps           # NEW (was Seed B, stepped or fluid marks), read at note-on
+Reverse ({N}/{R}) Amp Speed                # NEW (the Speed dial, cells per cycle), read at note-on
+Reverse ({N}/{R}) Amp Depth
+Reverse ({N}/{R}) Amp Offset
+Reverse ({N}/{R}) Amp Smooth
+Reverse ({N}/{R}) Amp Step Intensity
+Reverse ({N}/{R}) Amp VelAmp
+## Reverses end
+
+## Freezes
+Freeze ({N}/{R}) Actions Probability   [x8]   # NEW parameter (0 to 100%), per Action; was only in the region string
+Freeze (Tab{N}) Actions FREEZES Seed           # was 192
+Freeze (Tab{N}) Eject                     # was 161
+## Freeze {R}   x8
+Freeze ({N}/{R}) Start                  # was 137 + 3*(R-1)
+Freeze ({N}/{R}) Tail
+Freeze ({N}/{R}) Duration
+Freeze ({N}/{R}) Volume                  # NEW lane (window knob), read at note-on
+Freeze ({N}/{R}) Coherence               # NEW lane
+Freeze ({N}/{R}) Decorrel                # NEW lane
+Freeze ({N}/{R}) Drift                   # NEW lane
+Freeze ({N}/{R}) FFT size                # NEW lane, 7 detents 128 to 8192; re-analyses after the lane is still for 0.25 s
+Freeze ({N}/{R}) Bins                    # NEW lane, 7 detents 16 to 1024
+Freeze ({N}/{R}) Amp Seed levels          # was Amp Seed A; the level walk, read at note-on
+Freeze ({N}/{R}) Amp Seed steps           # NEW (was Seed B, stepped or fluid marks), read at note-on
+Freeze ({N}/{R}) Amp Speed                # NEW (the Speed dial, cells per cycle), read at note-on
+Freeze ({N}/{R}) Amp Grid                # NEW lane (the Grid switch of the Freeze's amplitude page), read at note-on
+Freeze ({N}/{R}) Amp Depth
+Freeze ({N}/{R}) Amp Offset
+Freeze ({N}/{R}) Amp Smooth
+Freeze ({N}/{R}) Amp Step Intensity
+Freeze ({N}/{R}) Amp VelAmp
+## Freezes end
+
+## Pauses
+Pause ({N}/{R}) Actions Probability   [x8]   # NEW parameter (0 to 100%), per Action; was only in the region string
+Pause (Tab{N}) Actions PAUSES Seed            # was 194
+Pause (Tab{N}) Eject                     # was 186
+## Pause {R}   x8
+Pause ({N}/{R}) Position                # was 162 + 3*(R-1)
+Pause ({N}/{R}) Tail
+Pause ({N}/{R}) Duration
+## Pauses end
+
+!drop OUT{N}_volume
+# DROPPED from the host list (not read by anything you can use):
+#   OUT1_volume (id 190, the pinned hidden DCA volume, not the Output Volume knob).
+#   The old GEN1_reverse name (id 187) is now "Sample Reverse" above.
+
+# AFTER all 16 Tab blocks, once, read-only (not automatable). These are the 128 live outputs and
+# need no envelope, so they can sit at the very end: 8 groups of 16 (one per Tab).
+## Live outputs   (once, after Tab 16)
+MIDI out (Tab {N})
+Playhead (Tab {N})
+Amp envelope position (Tab {N})
+Filter envelope position (Tab {N})
+Live Action info (Tab {N})
+Live cycles (Tab {N})
+Live hold elapsed (Tab {N})
+Live hold total (Tab {N})
