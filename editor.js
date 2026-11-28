@@ -13,6 +13,43 @@ const KNOB_LABEL_TOP_OFFSET = PROJECT.knob.labelTopOffset, KNOB_LABEL_BLOCK_H = 
 
 const STORAGE_KEY = PROJECT.storageKey;
 
+// Which layout file this is (his request, 28 Nov 2026: "add the name of the file to the top of the screen so we know what layout we
+// are modifying"). The editor works on a copy kept in the browser; the bar at the top says which saved file it started from (Load from
+// file), or that it is still the project's starting layout, and whether there are changes that are not in a file yet. Kept per project.
+const FILE_KEY = STORAGE_KEY + '_file';
+let layoutFile = { name: null, dirty: false };
+try {
+  const f = JSON.parse(localStorage.getItem(FILE_KEY));
+  if (f && typeof f === 'object') layoutFile = { name: f.name || null, dirty: !!f.dirty };
+} catch (e) {}
+const PROJECT_FILE = 'projects/' + (new URLSearchParams(location.search).get('project') || 'reasamp') + '.js';
+function updateLayoutBar() {
+  const bar = document.getElementById('layoutBar');
+  const label = layoutFile.name ? layoutFile.name : 'the starting layout of this project (no file loaded)';
+  if (bar) {
+    bar.innerHTML = '';
+    const mk = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; bar.appendChild(e); return e; };
+    mk('b', PROJECT.name);
+    mk('span', ' \u2014 project file ' + PROJECT_FILE + ' \u2014 layout file: ', 'muted');
+    mk('b', label, 'layoutName');
+    if (layoutFile.dirty) mk('span', '   \u25CF changes not saved to a file yet', 'dirty');
+  }
+  document.title = 'ReaLayout \u2014 ' + PROJECT.name + ' \u2014 ' + (layoutFile.name || 'starting layout') + (layoutFile.dirty ? ' *' : '');
+}
+function setLayoutFile(name, dirty) {
+  layoutFile = { name: name, dirty: dirty };
+  try { localStorage.setItem(FILE_KEY, JSON.stringify(layoutFile)); } catch (e) {}
+  updateLayoutBar();
+}
+// The name offered when saving: the loaded file's name with its number counted up (..._3.json -> ..._4.json), so the file you started
+// from is not overwritten; a name without a number gets _1; no file loaded: <project id>_layout.json.
+function nextLayoutName(name) {
+  if (!name) return PROJECT.id + '_layout.json';
+  const m = /^(.*)_(\d+)\.json$/i.exec(name);
+  if (m) return m[1] + '_' + (parseInt(m[2], 10) + 1) + '.json';
+  return name.replace(/\.json$/i, '') + '_1.json';
+}
+
 // A saved layout always takes priority over DEFAULT_ELEMENTS -- but that
 // would silently hide any element added to DEFAULT_ELEMENTS *after* you'd
 // already saved a layout (like these title/label text elements). Fold in
@@ -139,6 +176,7 @@ function loadFromStorage() {
 }
 function saveToStorage() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(elements)); } catch (e) {}
+  if (!layoutFile.dirty) setLayoutFile(layoutFile.name, true);   // every change after a load or a save makes the layout 'changed'
 }
 
 function isVisible(el) {
@@ -643,6 +681,7 @@ document.getElementById('btnReset').addEventListener('click', () => {
   elements = DEFAULT_ELEMENTS.map(e => ({...e}));
   selectedIds = new Set();
   saveToStorage();
+  setLayoutFile(null, false);
   render();
 });
 
@@ -650,8 +689,9 @@ document.getElementById('btnSave').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(elements, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = PROJECT.id + '_layout.json';
+  a.download = nextLayoutName(layoutFile.name);
   a.click();
+  setLayoutFile(a.download, false);
 });
 
 document.getElementById('btnLoad').addEventListener('click', () => document.getElementById('fileInput').click());
@@ -667,6 +707,7 @@ document.getElementById('fileInput').addEventListener('change', (ev) => {
       elements = dedupeIds(data); // guard against a file saved before the id-collision fix
       selectedIds = new Set();
       saveToStorage();
+      setLayoutFile(file.name, false);   // this layout now IS that file, until something is changed
       render();
     } catch (e) { alert('Could not read that file: ' + e.message); }
   };
@@ -719,3 +760,5 @@ document.getElementById('copyExport').addEventListener('click', async () => {
 });
 
 render();
+
+updateLayoutBar();

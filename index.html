@@ -26,6 +26,10 @@
     font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     font-size: 14px;
   }
+  #layoutBar { flex: 0 0 100%; font-size: 14px; padding: 2px 0 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  #layoutBar .muted { opacity: 0.6; }
+  #layoutBar .layoutName { color: #7fd1ff; }
+  #layoutBar .dirty { color: #ffb347; }
   #toolbar {
     position: sticky;
     top: 0;
@@ -228,6 +232,7 @@
 <body>
 
 <div id="toolbar">
+  <div id="layoutBar"></div>
   <div class="grp" id="toolbarEdit">
     <button id="btnDuplicate" class="ghost">Duplicate</button>
     <button id="btnDelete" class="danger ghost">Delete</button>

@@ -13,6 +13,7 @@ Open `index.html` in a browser (works straight from disk, no server needed).
 - Shift+click adds to a multi-selection, Alt+click cycles through overlapping elements.
 - Ctrl+click and hold shows a crosshair with its x,y in plugin pixels.
 - Each panel that has states (an Action type, a mode) gets its own button group; elements with state `*` show in all of them.
+- The bar at the top says which layout you are working on: the project, its project file, and the layout file you last loaded or saved (or "the starting layout of this project"), with a mark while there are changes that are not in a file yet (also in the browser tab's title). **Save to file** offers the loaded file's name with its number counted up (`..._3.json` becomes `..._4.json`), so the file you started from is not overwritten.
 - **Save to file** / **Load from file** write and read the layout as JSON; **Export as text** gives the coordinate list.
 - The working layout is also kept in the browser's localStorage, but save to file for anything you care about.
 
