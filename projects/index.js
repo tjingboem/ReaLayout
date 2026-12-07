@@ -94,5 +94,20 @@ window.REALAYOUT_INDEX = [
     }
    }
   ]
+ },
+ {
+  "tool": "ReaVariator",
+  "projects": [
+   {
+    "tool": "ReaVariator",
+    "name": "ReaVariator",
+    "id": "reavariator",
+    "path": "ReaVariator/reavariator",
+    "canvas": {
+     "w": 1050,
+     "h": 290
+    }
+   }
+  ]
  }
 ];
