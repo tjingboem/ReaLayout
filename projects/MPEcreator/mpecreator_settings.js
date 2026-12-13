@@ -1,10 +1,10 @@
-// MPEcreator Settings page project for ReaLayout. Made by make_settings_present.py (13 Dec 2026) from mpecreator_settings_layout6.json = the Settings page as the script draws it now.
+// MPEcreator Settings page project for ReaLayout. Made by make_settings_present.py (13 Dec 2026) from mpecreator_settings_layout7.json = the Settings page as the script draws it now.
 // canvas as wide as the main page (360), as high as the page. Sometimes hidden in the script: sld_fkey (only when the F-key is chosen), sld_release_time (only when 'Back to neutral' is on).
 window.REALAYOUT_PROJECT = {
   name: 'MPEcreator Settings',
   id: 'mpecreator_settings',
-  storageKey: 'mpecreator_settings_layout_v6',
-  viewStorageKey: 'mpecreator_settings_layout_view_v6',
+  storageKey: 'mpecreator_settings_layout_v7',
+  viewStorageKey: 'mpecreator_settings_layout_view_v7',
   canvas: { w: 360, h: 572 },
   knob: { labelTopOffset: 0, labelBlockH: 20 },
   panels: [
@@ -12,7 +12,7 @@ window.REALAYOUT_PROJECT = {
   ],
   elements: [
   {"panel": "window", "state": "*", "id": "titlebar", "label": "Title bar", "shape": "box", "x": 0, "y": 0, "w": 360, "h": 19},
-  {"panel": "window", "state": "*", "id": "btn_settings", "label": "Settings (button; pressed on this page, goes back)", "shape": "box", "x": 150, "y": 30, "w": 63, "h": 19},
+  {"panel": "window", "state": "*", "id": "btn_back", "label": "< (button, back to the main page)", "shape": "box", "x": 10, "y": 30, "w": 30, "h": 19},
   {"panel": "window", "state": "*", "id": "hdr_keys", "label": "Keys for the mouse gestures", "shape": "text", "x": 10, "y": 55, "w": 166, "h": 13},
   {"panel": "window", "state": "*", "id": "rad_mod1", "label": "Ctrl+Alt (radio)", "shape": "box", "x": 10, "y": 75, "w": 19, "h": 19},
   {"panel": "window", "state": "*", "id": "lbl_mod1", "label": "Ctrl+Alt", "shape": "text", "x": 35, "y": 80, "w": 43, "h": 13},
