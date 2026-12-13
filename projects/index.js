@@ -46,6 +46,31 @@ window.REALAYOUT_INDEX = [
   ]
  },
  {
+  "tool": "MPEcreator",
+  "projects": [
+   {
+    "tool": "MPEcreator",
+    "name": "MPEcreator",
+    "id": "mpecreator",
+    "path": "MPEcreator/mpecreator",
+    "canvas": {
+     "w": 360,
+     "h": 392
+    }
+   },
+   {
+    "tool": "MPEcreator",
+    "name": "MPEcreator Settings",
+    "id": "mpecreator_settings",
+    "path": "MPEcreator/mpecreator_settings",
+    "canvas": {
+     "w": 640,
+     "h": 640
+    }
+   }
+  ]
+ },
+ {
   "tool": "ReaATS",
   "projects": [
    {
