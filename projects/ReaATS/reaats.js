@@ -6,8 +6,8 @@
 window.REALAYOUT_PROJECT = {
   name: 'ReaATS',
   id: 'reaats',
-  storageKey: 'reaats_layout_v4',
-  viewStorageKey: 'reaats_layout_view_v4',
+  storageKey: 'reaats_layout_v5',
+  viewStorageKey: 'reaats_layout_view_v5',
   canvas: { w: 1100, h: 640 },
   knob: { labelTopOffset: 0, labelBlockH: 20 },
   panels: [
@@ -55,5 +55,6 @@ window.REALAYOUT_PROJECT = {
   {panel:'editor', state:'set', id:'space_out_s', label:'(VBAP only)', shape:'box', x:690, y:8, w:42, h:20},
   {panel:'editor', state:'set', id:'btn_cross_s', label:'CROSS EDITOR', shape:'box', x:44, y:30, w:114, h:18},
   {panel:'editor', state:'set', id:'btn_scala_s', label:'SCALA', shape:'box', x:362, y:8, w:62, h:20},
+  {panel:'editor', state:'set', id:'btn_reacat_s', label:'TO ReaCat', shape:'box', x:294, y:30, w:130, h:18},
   ]
 };
